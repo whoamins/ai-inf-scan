@@ -1,8 +1,6 @@
 # ai-inf-scan
 
-[![CI](https://github.com/whoamins/ai-inf-scan/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/whoamins/ai-inf-scan/actions/workflows/ci.yml)
-
-An inventory of your own AI infrastructure. The tool finds services, identifies them by what they answer, and lists models, embedding models, vector collections, experiments, notebooks and artifacts. It can compare the result with an earlier one, so it also works as a monitor.
+An inventory of _your own_ AI infrastructure. The tool finds services, identifies them by what they answer, and lists models, embedding models, vector collections, experiments, notebooks and artifacts. It can compare the result with an earlier one, so it also works as a monitor.
 
 It needs Go 1.24 or newer (tested with 1.27) and has no third-party dependencies.
 
