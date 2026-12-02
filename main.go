@@ -26,7 +26,7 @@ import (
 )
 
 // version can be set by the linker: -ldflags "-X main.version=1.2.3".
-var version = "0.3.0"
+var version = "0.4.0"
 
 // Exit codes: 0 done, 1 the run failed, 2 wrong flags, 3 changes since the baseline,
 // 4 some listings could not be read for technical reasons.
