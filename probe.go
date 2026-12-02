@@ -197,8 +197,10 @@ type response struct {
 	decoded   bool
 }
 
-func (r *response) ok() bool     { return r.err == nil && r.status >= 200 && r.status < 300 }
-func (r *response) denied() bool { return r.err == nil && (r.status == 401 || r.status == 403) }
+func (r *response) ok() bool { return r.err == nil && r.status >= 200 && r.status < 300 }
+func (r *response) denied() bool {
+	return r.err == nil && (r.status == 401 || r.status == 403 || r.status == 400 && torchServeError(r) == "InvalidKeyException")
+}
 func (r *response) bare() string { return strings.SplitN(r.path, "?", 2)[0] }
 func (r *response) text() string { return strings.TrimSpace(string(r.body)) }
 

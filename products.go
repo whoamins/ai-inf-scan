@@ -166,6 +166,8 @@ var products = []*product{
 			switch {
 			case hasHeader(r, "Server", "torchserve"):
 				return strong("Server header")
+			case torchServeError(r) != "":
+				return strong("error format")
 			case at(r, "/ping") && strings.HasSuffix(strings.ToLower(str(r.get("status"))), "healthy") && len(obj(r.json())) == 1:
 				return weak("ping response")
 			case at(r, "/models") && isList(r.get("models")):
@@ -225,6 +227,18 @@ var products = []*product{
 				return strong("version document")
 			case r.bare() == "/" && title(r, "ray dashboard"):
 				return weak("page title")
+			}
+			return none
+		},
+	},
+	{
+		name: "Ray Serve", category: "model-serving", ports: []int{8000}, probes: []string{"/-/routes"}, collect: collectRayServe,
+		match: func(r *response) evidence {
+			switch {
+			case r.bare() == "/" && r.status == 404 && strings.Contains(r.text(), "/-/routes for available routes"):
+				return strong("not-found page")
+			case at(r, "/-/routes") && len(serveRoutes(r.json())) > 0:
+				return strong("route table")
 			}
 			return none
 		},
@@ -538,12 +552,45 @@ func portOf(target string) string {
 	return port
 }
 
-type metricFamily struct{ prefix, product string }
+// metricFamily: models says whether its metrics carry model names.
+type metricFamily struct {
+	prefix, product string
+	models          bool
+}
 
 var metricFamilies = []metricFamily{
-	{"nv_inference_", "Triton metrics"}, {"nv_gpu_", "Triton metrics"}, {"ts_inference", "TorchServe metrics"},
-	{"vllm:", "vLLM"}, {"sglang:", "SGLang"}, {"tgi_", "Text Generation Inference"}, {"te_", "Text Embeddings Inference"},
-	{"milvus_", "Milvus metrics"}, {":tensorflow:serving:", "TensorFlow Serving"}, {"litellm_", "LiteLLM"},
+	{"nv_inference_", "Triton metrics", true}, {"nv_gpu_", "Triton metrics", true}, {"ts_inference", "TorchServe metrics", true},
+	{"vllm:", "vLLM", true}, {"sglang:", "SGLang", true}, {"tgi_", "Text Generation Inference", false}, {"te_", "Text Embeddings Inference", false},
+	{"milvus_", "Milvus metrics", false}, {":tensorflow:serving:", "TensorFlow Serving", true}, {"litellm_", "LiteLLM", true},
+}
+
+// serveRoutes reads the route table of Ray Serve: {"/summarize": "summarizer"}.
+func serveRoutes(v any) []Resource {
+	var out []Resource
+	for route, app := range obj(v) {
+		name, isText := app.(string)
+		if !strings.HasPrefix(route, "/") || !isText {
+			return nil
+		}
+		out = append(out, Resource{Name: route, Attributes: attrs("application", name)})
+	}
+	return out
+}
+
+// torchServeErrors are exception types that TorchServe's Java front end reports in
+// {"code": 405, "type": "MethodNotAllowedException", "message": "..."}.
+var torchServeErrors = map[string]bool{
+	"InvalidKeyException": true, "MethodNotAllowedException": true, "ResourceNotFoundException": true,
+	"ModelNotFoundException": true, "BadRequestException": true, "ServiceUnavailableException": true,
+}
+
+// torchServeError returns the exception type of a TorchServe error, or "".
+func torchServeError(r *response) string {
+	kind := str(r.get("type"))
+	if _, numeric := r.get("code").(float64); !numeric || r.get("message") == nil || !torchServeErrors[kind] || len(obj(r.json())) != 3 {
+		return ""
+	}
+	return kind
 }
 
 var modelLabel = regexp.MustCompile(`[{,]\s*(?:model|model_name|model_id)="([^"]+)"`)

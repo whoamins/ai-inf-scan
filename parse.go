@@ -214,6 +214,9 @@ func parseListing(path string, body any) (kind string, items []Resource, ok bool
 		items, ok = each(body, func(v any) Resource {
 			return Resource{Name: str(dig(v, "name")), ID: str(dig(v, "id")), Attributes: attrs("type", dig(v, "type"), "deployed", dig(v, "deployed"), "public", dig(v, "isPublic"))}
 		})
+	case path == "/-/routes":
+		kind = "routes"
+		items, ok = serveRoutes(body), obj(body) != nil
 	case path == "/collections":
 		kind = "collections"
 		items, ok = each(dig(body, "result", "collections"), func(v any) Resource { return Resource{Name: str(dig(v, "name"))} })
@@ -351,7 +354,7 @@ func openAIModel(v any) Resource {
 	if n := dig(v, "dimensions"); n != nil {
 		r.Attributes["embedding_length"] = n
 	}
-	classify(r.Name, r.Attributes, dig(v, "model_type"), dig(v, "type"), dig(v, "capabilities"))
+	classify(r.Name, r.Attributes, dig(v, "model_type"), dig(v, "type"), dig(v, "mode"), dig(v, "capabilities"))
 	return r
 }
 

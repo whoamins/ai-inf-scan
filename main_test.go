@@ -138,9 +138,13 @@ func TestProducts(t *testing.T) {
 		}, "LM Studio", "", accessOpen, "models", []string{"qwen", "text-embedding-nomic"}},
 		{"litellm", fake{
 			"GET /health/liveliness": ok(`"I'm alive!"`), "GET /openapi.json": ok(`{"info":{"version":"1.83.0"}}`),
-			"GET /v1/models":     ok(`{"object":"list","data":[{"id":"emb","object":"model"}]}`),
+			"GET /v1/models":     ok(`{"object":"list","data":[{"id":"emb","object":"model"},{"id":"team-gpt","object":"model","mode":"chat"},{"id":"vectors","object":"model","mode":"embedding"}]}`),
 			"GET /v1/model/info": ok(`{"data":[{"model_name":"emb","litellm_params":{"model":"openai/text-embedding-3-small","api_key":"sk-SECRET"},"model_info":{"id":"1","mode":"embedding"}}]}`),
 		}, "LiteLLM", "1.83.0", accessOpen, "deployments", []string{"emb"}},
+		{"litellm model list types", fake{
+			"GET /health/liveliness": ok(`"I'm alive!"`),
+			"GET /v1/models":         ok(`{"object":"list","data":[{"id":"team-gpt","object":"model","mode":"chat"},{"id":"vectors","object":"model","mode":"embedding"}]}`),
+		}, "LiteLLM", "", accessOpen, "models", []string{"team-gpt", "vectors"}},
 		{"tei", fake{
 			"GET /info": ok(`{"model_id":"BAAI/bge-large-en","model_type":{"embedding":{"pooling":"cls"}},"version":"1.7.0","max_input_length":512}`),
 		}, "Text Embeddings Inference", "1.7.0", accessOpen, "models", []string{"BAAI/bge-large-en"}},
@@ -178,6 +182,19 @@ func TestProducts(t *testing.T) {
 		{"torchserve inference port", fake{
 			"GET /ping": ok(`{"status": "Healthy"}`),
 		}, "TorchServe", "", "", "models", []string{}},
+		{"torchserve error page", fake{
+			"GET /": {status: 405, body: `{"code": 405, "type": "MethodNotAllowedException", "message": "Requested method is not allowed, please refer to API document."}`},
+		}, "TorchServe", "", "", "models", []string{}},
+		{"torchserve with token authorization", fake{
+			"GET /":       {status: 400, body: `{"code": 400, "type": "InvalidKeyException", "message": "Token Authorization failed. Token either incorrect, expired, or not provided correctly"}`},
+			"GET /models": {status: 400, body: `{"code": 400, "type": "InvalidKeyException", "message": "Token Authorization failed. Token either incorrect, expired, or not provided correctly"}`},
+		}, "TorchServe", "", accessAuth, "models", []string{}},
+		{"java service that is not torchserve", fake{
+			"GET /": {status: 405, body: `{"code": 405, "type": "MethodNotAllowedException", "message": "no", "path": "/"}`},
+		}, "", "", "", "models", []string{}},
+		{"milvus metrics", fake{
+			"GET /metrics": {body: "# TYPE milvus_num_node gauge\nmilvus_num_node{node_id=\"1\",role_name=\"proxy\"} 1\n"},
+		}, "Milvus metrics", "", accessOpen, "models", []string{}},
 		{"torchserve management port", fake{
 			"GET /models":     ok(`{"models":[{"modelName":"cat","modelUrl":"https://u:p@host/cat.mar?sig=abc"}]}`),
 			"GET /models/cat": ok(`[{"modelName":"cat","modelVersion":"1.0","workers":[{}]}]`),
@@ -202,6 +219,11 @@ func TestProducts(t *testing.T) {
 			"GET /nodes?view=summary":      ok(`{"data":{"summary":[{"hostname":"gpu1","ip":"10.0.0.1","gpus":[{},{}],"raylet":{"nodeId":"n1","state":"ALIVE"}}]}}`),
 			"GET /api/serve/applications/": ok(`{"applications":{"app":{"route_prefix":"/","deployments":{"LLM":{"status":"HEALTHY"}}}}}`),
 		}, "Ray", "2.40.0", accessOpen, "jobs", []string{"raysubmit_1"}},
+		{"ray serve", fake{
+			"GET /":         {status: 404, body: "Path '/' not found. Ping http://.../-/routes for available routes."},
+			"GET /-/routes": {body: `{"/summarize":"summarizer","/embed":"embedder"}`},
+		}, "Ray Serve", "", accessOpen, "routes", []string{"/embed", "/summarize"}},
+		{"route-like json that is not ray serve", fake{"GET /-/routes": {body: `{"/a":1}`}}, "", "", "", "routes", []string{}},
 		{"kubeflow v1", fake{
 			"GET /pipeline/apis/v1beta1/healthz":   ok(`{"commit_sha":"c","tag_name":"1.8.5","multi_user":true}`),
 			"GET /pipeline/apis/v1beta1/pipelines": ok(`{"pipelines":[{"id":"p1","name":"train"}],"total_size":1}`),
@@ -767,5 +789,15 @@ func TestReportIsSafeToPrint(t *testing.T) {
 	printReport(&out, &Report{Summary: summarize([]*Service{svc}), Services: []*Service{svc}})
 	if strings.ContainsAny(out.String(), "\x1b\x07\u202e") || !strings.Contains(out.String(), "evil[2Jname") {
 		t.Errorf("%q", out.String())
+	}
+}
+
+// LiteLLM states the kind of each model in its list.
+func TestModelModeIsDeclared(t *testing.T) {
+	for mode, want := range map[string]string{"embedding": "embedding", "chat": "llm", "rerank": "reranker"} {
+		a := openAIModel(map[string]any{"id": "m", "object": "model", "mode": mode}).Attributes
+		if a["type"] != want || a["type_source"] != nil {
+			t.Errorf("%s: %v", mode, a)
+		}
 	}
 }

@@ -43,6 +43,7 @@ var openProducts = map[string]Exposure{
 	"JupyterHub":             {"notebook_open", severityHigh, "the user list answers without credentials"},
 	"Ray":                    {"jobs_open", severityHigh, "the job API answers without credentials; Ray jobs run code"},
 	"MLflow":                 {"registry_open", severityHigh, "experiments, models and artifacts are readable without credentials"},
+	"Ray Serve":              {"routes_open", severityLow, "the list of Serve applications is readable without credentials"},
 	"Kubeflow":               {"pipelines_open", severityHigh, "pipelines are readable without credentials"},
 	"TorchServe":             {"management_open", severityHigh, "the management API answers without credentials; it can register models"},
 	"Qdrant":                 {"vector_db_open", severityHigh, "collections are readable without credentials"},

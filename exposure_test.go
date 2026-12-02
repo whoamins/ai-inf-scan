@@ -80,7 +80,7 @@ func TestUserInterfaces(t *testing.T) {
 		{"xinference with login", fake{"GET /v1/cluster/auth": ok(`{"auth":true}`), "GET /v1/models": {status: 401}},
 			"Xinference", "high", accessAuth, "models", []string{}, []string{}},
 		{"localai", fake{
-			"GET /.well-known/localai.json": ok(`{"version":"v3.5","endpoints":{}}`), "GET /version": ok(`{"version":"v3.5 (abc)"}`),
+			"GET /.well-known/localai.json": ok(`{"version":"v3.5","endpoints":{}}`), "GET /version": ok(`{"version":"v3.5 (abcdef0)"}`),
 			"GET /v1/models": ok(`{"object":"list","data":[{"id":"gpt-4","object":"model"}]}`),
 		}, "LocalAI", "high", accessOpen, "models", []string{"gpt-4"}, []string{"model_api_open"}},
 		{"openai api", fake{"GET /v1/models": ok(`{"object":"list","data":[{"id":"m","object":"model"}]}`)},

@@ -213,7 +213,9 @@ func collectXinference(s *session) {
 }
 
 func collectLocalAI(s *session) {
-	s.svc.Version = clean(str(s.get("/version").get("version")), 60)
+	// "v5.1.1 (cd08707...)": the commit is left out.
+	version, _, _ := strings.Cut(str(s.get("/version").get("version")), " (")
+	s.svc.Version = clean(version, 40)
 	s.listing("models", s.get("/v1/models"))
 }
 
@@ -810,6 +812,12 @@ func collectMetrics(s *session) {
 			continue
 		}
 		s.svc.Product = f.product
+		if !f.models {
+			// Readable, but there is no list in it to report.
+			s.anonymousRead = s.anonymousRead || !r.withCreds
+			s.credentialRead = s.credentialRead || r.withCreds
+			return
+		}
 		if s.readable("models", r) {
 			s.svc.add("models", metricModels(r.body, f.prefix)...)
 			s.limited("models", "names come from metrics: only models that have served requests")
@@ -953,6 +961,8 @@ func collectRay(s *session) {
 		s.svc.add("deployments", items...)
 	}
 }
+
+func collectRayServe(s *session) { s.listing("routes", s.get("/-/routes")) }
 
 func collectKubeflow(s *session) {
 	for _, api := range []string{"v2beta1", "v1beta1"} {

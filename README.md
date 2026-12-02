@@ -1,6 +1,6 @@
 # ai-inf-scan
 
-[![CI](https://github.com/whoamins/ai-inf-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/whoamins/ai-inf-scan/actions/workflows/ci.yml)
+[![CI](https://github.com/whoamins/ai-inf-scan/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/whoamins/ai-inf-scan/actions/workflows/ci.yml)
 
 An inventory of your own AI infrastructure. The tool finds services, identifies them by what they answer, and lists models, embedding models, vector collections, experiments, notebooks and artifacts. It can compare the result with an earlier one, so it also works as a monitor.
 
@@ -62,18 +62,10 @@ A port is only a hint: a service is identified by its answers on any open port.
 | MLflow | experiments, registered models, versions, artifacts, storage |
 | Triton, TorchServe, TensorFlow Serving | models, versions, inputs and outputs |
 | Jupyter, JupyterHub | notebooks, kernels, sessions, terminals, model files |
-| Ray, Kubeflow | jobs, nodes, deployments, pipelines |
+| Ray, Ray Serve, Kubeflow | jobs, nodes, deployments, Serve routes, pipelines |
 | MinIO | buckets, only if the list is open to anyone |
 | Your own FastAPI service | paths such as `/predict` and `/embeddings` from its OpenAPI schema |
 | gRPC | service names, through reflection |
-
-## What has been tested
-
-**Against real services:** Ollama, Qdrant (open and with a key), Chroma, Weaviate, MLflow, Jupyter (open and with a token), TensorFlow Serving (without a loaded model), Open WebUI, a FastAPI application, and the gRPC ports of Qdrant, Weaviate and TensorFlow Serving.
-
-**Only against test responses** written from documentation and source code: LM Studio, vLLM, SGLang, llama.cpp, LiteLLM, TGI, TEI, Infinity, Xinference, LocalAI, Milvus, Triton, TorchServe, Ray, Kubeflow, MinIO, JupyterHub, ComfyUI, Stable Diffusion WebUI, Gradio, Flowise, Streamlit. Real versions may differ; reports are welcome.
-
-Running Nmap was tested with 7.99. Passing ports to it as ranges has since been tested only with a stub. The tool has been run on Windows and Linux. CI also runs the tests on macOS and with Go 1.24.
 
 ## Reading the report
 
