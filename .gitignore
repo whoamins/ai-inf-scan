@@ -1,0 +1,13 @@
+LAB.md
+/lab/
+
+# build
+*.exe
+/ai-inf-scan
+
+# reports and credentials describe real infrastructure
+/inventory*.json
+/auth.json
+
+# release builds
+/dist/
