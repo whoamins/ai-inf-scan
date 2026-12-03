@@ -26,7 +26,7 @@ import (
 )
 
 // version can be set by the linker: -ldflags "-X main.version=1.2.3".
-var version = "0.4.0"
+var version = "0.5.0"
 
 // Exit codes: 0 done, 1 the run failed, 2 wrong flags, 3 changes since the baseline,
 // 4 some listings could not be read for technical reasons.
@@ -130,6 +130,8 @@ func run() error {
 	baseline := flag.String("baseline", "", "Compare with this earlier inventory JSON; exit code 3 when something changed")
 	auth := flag.String("auth", "", "JSON file with credentials per target (secrets are read from environment variables)")
 	showVersion := flag.Bool("version", false, "Print the version and exit")
+	aibom := flag.String("aibom", "", "Also write the inventory as a CycloneDX AI-BOM to this file")
+	convert := flag.String("convert", "", "Write the -aibom of a saved inventory JSON instead of scanning")
 	passive := flag.Bool("passive", false, "Send nothing to the services; use only the report and saved responses")
 	public := flag.Bool("allow-public", false, "Allow addresses outside private, loopback, link-local and shared ranges")
 	workers := flag.Int("workers", 16, "Services inspected at the same time")
@@ -153,6 +155,16 @@ func run() error {
 	if *showVersion {
 		fmt.Println("ai-inf-scan " + version)
 		return nil
+	}
+	if *convert != "" {
+		if *aibom == "" {
+			return errors.New("-convert needs -aibom")
+		}
+		saved, err := readReport(*convert)
+		if err != nil {
+			return err
+		}
+		return writeAIBOM(saved, *aibom)
 	}
 
 	if len(scope) == 0 && len(hostnames) == 0 && *previous == "" && *nmap == "" && len(urls) == 0 && flag.NArg() == 0 {
@@ -313,6 +325,11 @@ func run() error {
 	if err := write(report, *output); err != nil {
 		return err
 	}
+	if *aibom != "" {
+		if err := writeAIBOM(report, *aibom); err != nil {
+			return err
+		}
+	}
 	if report.Changes != nil && len(*report.Changes) > 0 {
 		return errChanged
 	}
@@ -406,7 +423,28 @@ func write(report *Report, name string) error {
 	if err != nil {
 		return err
 	}
-	// Replace the file in one step, so that a monitor never reads half a report.
+	if err := writeFile(name, data); err != nil {
+		return err
+	}
+	printReport(os.Stdout, report)
+	return nil
+}
+
+func writeAIBOM(report *Report, name string) error {
+	doc := buildAIBOM(report)
+	data, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := writeFile(name, data); err != nil {
+		return err
+	}
+	note("AI-BOM: %d services, %d components written to %s", len(doc.Services), len(doc.Components), name)
+	return nil
+}
+
+// writeFile replaces the file in one step, so that a monitor never reads half of it.
+func writeFile(name string, data []byte) error {
 	tmp, err := os.CreateTemp(filepath.Dir(name), ".ai-inf-scan-*")
 	if err != nil {
 		return err
@@ -420,11 +458,7 @@ func write(report *Report, name string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.Rename(tmp.Name(), name); err != nil {
-		return err
-	}
-	printReport(os.Stdout, report)
-	return nil
+	return os.Rename(tmp.Name(), name)
 }
 
 func main() {

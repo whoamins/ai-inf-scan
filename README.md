@@ -33,6 +33,8 @@ The JSON goes to the file and a readable summary to the terminal. Without `-o` t
 | `-service-timeout` | Time limit for everything asked of one service, 2 minutes by default. |
 | `-auth auth.json` | Credentials for protected services. |
 | `-baseline old.json` | Compare with an earlier inventory. |
+| `-aibom aibom.cdx.json` | Also write the inventory as a CycloneDX AI-BOM. |
+| `-convert inventory.json` | With `-aibom`: convert a saved inventory instead of scanning. |
 | `-passive` | Send nothing to the services; use only the report and saved responses. |
 | `-allow-public` | Allow addresses outside internal ranges. |
 | `-version` | Print the version. |
@@ -107,6 +109,25 @@ Exposures are compared if the baseline has `"schema": 3` and the access of the s
 Compare reports that were made the same way. A baseline made with `-auth` and a scan without it give `access_changed`.
 
 Exit codes: `0` done, `1` error, `2` wrong flags, `3` something changed, `4` some listings could not be read because of failures.
+
+## AI-BOM
+
+The inventory can be written as an AI bill of materials in [CycloneDX](https://cyclonedx.org/) 1.6, which tools such as Dependency-Track read:
+
+```bash
+ai-inf-scan -targets 10.20.0.0/24 -o inventory.json -aibom aibom.cdx.json
+ai-inf-scan -convert inventory.json -aibom aibom.cdx.json
+```
+
+| Inventory | CycloneDX |
+|---|---|
+| identified service | `service` with its endpoints, `authenticated` from `access`, and exposures as properties |
+| model, MLflow model version, LiteLLM deployment | `machine-learning-model` component with a model card (task, architecture family) and a SHA-256 hash where the service gives one |
+| vector collection | `data` component (`dataset`) with dimension, distance, embedding model and number of records |
+| model file (pickle, PyTorch, ONNX, safetensors and others) | `file` component |
+| what a service holds | `dependencies`: the service depends on its models, collections and files |
+
+Everything else is in properties named `ai-inf-scan:*`. Exposures are properties, not `vulnerabilities`: they are observations. Open ports without an identified AI service are left out. The output is checked against the official CycloneDX 1.6 JSON schema.
 
 ## Credentials
 
