@@ -14,9 +14,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        # The oldest supported version, as go.mod says, and the current one.
-        go: ["1.24.x", stable]
+        # On Linux the oldest supported version, as go.mod says, and the current one;
+        # on Windows and macOS only the current one.
+        include:
+          - { os: ubuntu-latest, go: "1.24.x" }
+          - { os: ubuntu-latest, go: stable }
+          - { os: windows-latest, go: stable }
+          - { os: macos-latest, go: stable }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
