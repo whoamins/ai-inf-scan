@@ -15,12 +15,12 @@ jobs:
       fail-fast: false
       matrix:
         # On Linux the oldest supported version, as go.mod says, and the current one;
-        # on Windows and macOS only the current one.
+        # on Windows only the current one. macOS has no job of its own: hosted macOS
+        # runners are often unavailable, and the release build on Linux compiles for it.
         include:
           - { os: ubuntu-latest, go: "1.24.x" }
           - { os: ubuntu-latest, go: stable }
           - { os: windows-latest, go: stable }
-          - { os: macos-latest, go: stable }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
